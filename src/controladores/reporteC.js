@@ -3,6 +3,9 @@ import PDFDocument from "pdfkit";
 import crypto from "node:crypto";
 import { descargarImagenCloudinary } from "../utilidades/imagen-cloudinary.js";
 import { escaparValorCSV } from "../utilidades/seguridad-exportaciones.js";
+// Conversión de gramos a kilogramos y libras para exportaciones
+const pesoKg = (gramos) => gramos == null || gramos === "" ? "" : (Number(gramos) / 1000).toFixed(3);
+const pesoLb = (gramos) => gramos == null || gramos === "" ? "" : (Number(gramos) / 453.59237).toFixed(3);
 
 // ======================================================
 // OBTENER REPORTE DE CAPTURAS DEL USUARIO
@@ -1820,10 +1823,8 @@ const crearPDFBuffer = async ({
                     },
 
                     {
-                        titulo:
-                            "Peso acumulado",
-                        valor:
-                            `${pesoTotal.toFixed(2)} g`
+                        titulo: "Peso acumulado",
+                        valor: `${pesoKg(pesoTotal)} kg\n${pesoLb(pesoTotal)} lb`
                     },
 
                     {
@@ -1876,7 +1877,7 @@ const crearPDFBuffer = async ({
 
                         doc
                             .font("Helvetica-Bold")
-                            .fontSize(13)
+                            .fontSize(caja.titulo === "Peso acumulado" ? 10 : 13)
                             .fillColor(ABYSS)
                             .text(
                                 caja.valor,
@@ -1948,14 +1949,7 @@ const crearPDFBuffer = async ({
                         );
 
 
-                        doc.text(
-                            "Peso",
-                            155,
-                            y + 8,
-                            {
-                                width: 80
-                            }
-                        );
+                        doc.text("Peso (kg / lb)", 155, y + 8, { width: 80 });
 
 
                         doc.text(
@@ -1991,7 +1985,7 @@ const crearPDFBuffer = async ({
                     const captura of reportes
                 ) {
 
-                    verificarEspacio(28);
+                    verificarEspacio(32);
 
 
                     const y =
@@ -2003,7 +1997,7 @@ const crearPDFBuffer = async ({
                             doc.page.margins.left,
                             y,
                             anchoPagina,
-                            25
+                            30
                         )
                         .strokeColor(BORDER)
                         .lineWidth(0.5)
@@ -2028,14 +2022,10 @@ const crearPDFBuffer = async ({
                         .font("Helvetica")
                         .fillColor(ABYSS)
                         .text(
-                            `${Number(
-                                captura.peso || 0
-                            ).toFixed(2)} g`,
-                            155,
-                            y + 8,
-                            {
-                                width: 80
-                            }
+                            captura.peso == null || captura.peso === ""
+                                ? "—"
+                                : `${pesoKg(captura.peso)} kg\n${pesoLb(captura.peso)} lb`,
+                            155, y + 4, { width: 80 }
                         );
 
 
@@ -2063,7 +2053,7 @@ const crearPDFBuffer = async ({
 
 
                     doc.y =
-                        y + 25;
+                        y + 30;
 
                 }
 
@@ -2957,7 +2947,8 @@ export const generarCSVEspecie = async (
             "Título",
             "Especie",
             "Nombre científico",
-            "Peso (g)",
+            "Peso (kg)",
+            "Peso (lb)",
             "Confianza (%)",
             "Fecha",
             "Hora",
@@ -2990,9 +2981,8 @@ export const generarCSVEspecie = async (
 
                 captura.nombre_cientifico,
 
-                Number(
-                    captura.peso || 0
-                ).toFixed(2),
+                pesoKg(captura.peso),
+                pesoLb(captura.peso),
 
                 Number(
                     captura.porcentaje || 0
@@ -4392,7 +4382,8 @@ export const generarCSVReporteAdmin = async (req, res) => {
             "Correo",
             "Especie",
             "Nombre científico",
-            "Peso (g)",
+            "Peso (kg)",
+            "Peso (lb)",
             "Confianza (%)",
             "ID Captura",
             "ID Detección",
@@ -4411,7 +4402,8 @@ export const generarCSVReporteAdmin = async (req, res) => {
             reporte.correo,
             reporte.especie,
             reporte.nombre_cientifico,
-            reporte.peso,
+            pesoKg(reporte.peso),
+            pesoLb(reporte.peso),
             reporte.porcentaje,
             reporte.id_captura,
             reporte.id_deteccion,
